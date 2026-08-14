@@ -10,7 +10,9 @@ import { createConversation, getConversations, saveMessage, getHistory, deleteMe
 import { extractMemories, saveMemories, loadMemories, touchMemories, deleteMemory, addMemory, decayMemories } from './longterm.js';
 import { chat, getModels } from './llm.js';
 import { chatMistral } from './mistral.js';
+import { chatOpenAI } from './openai.js';
 import { readConfig, writeConfig } from './config.js';
+import { initDb } from './db.js';
 import { saveCodexEntry, getCodexEntries, deleteCodexEntry, promoteToMemory } from './codex.js';
 import { startAutonomousLoop, stopAutonomousLoop, runAutonomousCycle } from './autonomous.js';
 
@@ -87,13 +89,17 @@ app.get('/config', (req, res) => {
     loreModel: config.loreModel,
     loreSystemPrompt: config.loreSystemPrompt,
     hasMistralKey: !!config.mistralApiKey,
+    flintModel: config.flintModel,
+    flintSystemPrompt: config.flintSystemPrompt,
+    hasOpenAIKey: !!config.openaiApiKey,
   });
 });
 
 app.post('/config', (req, res) => {
   const { model, temperature, systemPrompt, password, currentPassword,
           autonomousEnabled, autonomousIntervalHours,
-          loreModel, loreSystemPrompt, mistralApiKey } = req.body;
+          loreModel, loreSystemPrompt, mistralApiKey,
+          flintModel, flintSystemPrompt, openaiApiKey } = req.body;
   const config = readConfig();
 
   const updates = {};
@@ -105,6 +111,9 @@ app.post('/config', (req, res) => {
   if (loreModel !== undefined) updates.loreModel = loreModel;
   if (loreSystemPrompt !== undefined) updates.loreSystemPrompt = loreSystemPrompt;
   if (mistralApiKey !== undefined) updates.mistralApiKey = mistralApiKey;
+  if (flintModel !== undefined) updates.flintModel = flintModel;
+  if (flintSystemPrompt !== undefined) updates.flintSystemPrompt = flintSystemPrompt;
+  if (openaiApiKey !== undefined) updates.openaiApiKey = openaiApiKey;
   if (password && currentPassword) {
     if (currentPassword !== config.password) {
       return res.status(401).json({ error: 'Current password is incorrect.' });
@@ -146,7 +155,7 @@ app.post('/chat', async (req, res) => {
 
   const [history, memories] = await Promise.all([
     getHistory(conversationId),
-    loadMemories(),
+    loadMemories(ai),
   ]);
 
   const memoryBlock = memories.length > 0
@@ -159,7 +168,9 @@ app.post('/chat', async (req, res) => {
 
   const now = new Date().toLocaleString('en-US', { timeZone: 'America/Chicago', dateStyle: 'full', timeStyle: 'short' });
 
-  const systemPrompt = ai === 'lore' ? config.loreSystemPrompt : config.systemPrompt;
+  const systemPrompt = ai === 'lore' ? config.loreSystemPrompt
+    : ai === 'flint' ? config.flintSystemPrompt
+    : config.systemPrompt;
 
   const messages = [
     { role: 'system', content: systemPrompt + `\n\nCurrent date and time: ${now}` + memoryBlock },
@@ -170,12 +181,15 @@ app.post('/chat', async (req, res) => {
   if (ai === 'lore') {
     if (!config.mistralApiKey) return res.status(400).json({ error: 'Mistral API key not configured.' });
     raw = await chatMistral(messages, config.mistralApiKey, config.loreModel, config.temperature);
+  } else if (ai === 'flint') {
+    if (!config.openaiApiKey) return res.status(400).json({ error: 'OpenAI API key not configured.' });
+    raw = await chatOpenAI(messages, config.openaiApiKey, config.flintModel || 'gpt-4.1', config.temperature);
   } else {
     raw = await chat(messages, config.model, config.temperature);
   }
 
   const reply = raw
-    .replace(/^\s*(valravn|lore)\s*:/i, '')
+    .replace(/^\s*(valravn|lore|flint)\s*:/i, '')
     .replace(/\(V\s+alravn/gi, '(Valravn')
     .replace(/V\s+alravn/gi, 'Valravn')
     .replace(/\([^)]*\)/g, '')
@@ -188,7 +202,8 @@ app.post('/chat', async (req, res) => {
 
   const assistantId = await saveMessage(conversationId, 'assistant', reply);
 
-  extractMemories(message, reply).then(saveMemories).catch(() => {});
+  const aiLabel = ai === 'lore' ? 'Lore' : ai === 'flint' ? 'Flint' : 'Valravn';
+  extractMemories(message, reply, aiLabel).then(facts => saveMemories(facts, ai)).catch(() => {});
 
   res.json({ reply, assistantId });
 });
@@ -199,14 +214,15 @@ app.delete('/messages/:id', async (req, res) => {
 });
 
 app.get('/memories', async (req, res) => {
-  const memories = await loadMemories();
+  const ai = req.query.ai || 'valravn';
+  const memories = await loadMemories(ai);
   res.json(memories);
 });
 
 app.post('/memories', async (req, res) => {
-  const { content } = req.body;
+  const { content, ai = 'valravn' } = req.body;
   if (!content || !content.trim()) return res.status(400).json({ error: 'Content required.' });
-  await addMemory(content.trim());
+  await addMemory(content.trim(), ai);
   res.json({ ok: true });
 });
 
@@ -258,6 +274,7 @@ function runDecay() {
     .catch(err => console.error('Decay error:', err));
 }
 
+initDb().catch(err => console.error('DB migration error:', err));
 runDecay();
 setInterval(runDecay, 24 * 60 * 60 * 1000);
 startAutonomousLoop();

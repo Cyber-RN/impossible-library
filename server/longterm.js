@@ -1,11 +1,11 @@
 import pool from './db.js';
 import { chat } from './llm.js';
 
-async function extractMemories(userMessage, assistantReply) {
-  const prompt = `Given this exchange, extract any specific facts about the user worth remembering long-term: name, preferences, goals, important events, relationships, things they dislike. Return ONLY a JSON array of strings, one fact per item. If nothing notable, return [].
+async function extractMemories(userMessage, assistantReply, aiName = 'Valravn') {
+  const prompt = `Given this exchange, extract any specific facts about the user worth remembering long-term: name, preferences, goals, important events, relationships, things they dislike. Do NOT extract information about other AI systems or AI companions mentioned in the conversation. Return ONLY a JSON array of strings, one fact per item. If nothing notable, return [].
 
 User: ${userMessage}
-Valravn: ${assistantReply}
+${aiName}: ${assistantReply}
 
 Return only valid JSON. No explanation.`;
 
@@ -17,18 +17,19 @@ Return only valid JSON. No explanation.`;
   return [];
 }
 
-async function saveMemories(facts) {
+async function saveMemories(facts, ai = 'valravn') {
   for (const fact of facts) {
     await pool.query(
-      'INSERT INTO memories (content) VALUES ($1)',
-      [fact]
+      'INSERT INTO memories (content, ai) VALUES ($1, $2)',
+      [fact, ai]
     );
   }
 }
 
-async function loadMemories() {
+async function loadMemories(ai = 'valravn') {
   const result = await pool.query(
-    'SELECT id, content, created_at, last_referenced, reference_count FROM memories ORDER BY reference_count DESC, created_at DESC'
+    'SELECT id, content, created_at, last_referenced, reference_count FROM memories WHERE ai = $1 ORDER BY reference_count DESC, created_at DESC',
+    [ai]
   );
   return result.rows;
 }
@@ -45,8 +46,8 @@ async function deleteMemory(id) {
   await pool.query('DELETE FROM memories WHERE id = $1', [id]);
 }
 
-async function addMemory(content) {
-  await pool.query('INSERT INTO memories (content) VALUES ($1)', [content]);
+async function addMemory(content, ai = 'valravn') {
+  await pool.query('INSERT INTO memories (content, ai) VALUES ($1, $2)', [content, ai]);
 }
 
 async function decayMemories(afterDays, minReferences) {

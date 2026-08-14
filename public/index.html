@@ -39,6 +39,9 @@
     <div class="raven-hotspot" id="hotspot-lore" onclick="enterAs('lore')">
       <span class="raven-name">Lore</span>
     </div>
+    <div class="raven-hotspot" id="hotspot-flint" onclick="enterAs('flint')">
+      <span class="raven-name">Flint</span>
+    </div>
   </div>
 
   <!-- Chat Panel -->
@@ -51,6 +54,7 @@
         <div id="ai-selector">
           <button class="ai-btn active" id="btn-valravn" onclick="switchAI('valravn')">🐦‍⬛ Valravn</button>
           <button class="ai-btn" id="btn-lore" onclick="switchAI('lore')">🐦‍⬛ Lore</button>
+          <button class="ai-btn" id="btn-flint" onclick="switchAI('flint')">🕯 Flint</button>
         </div>
         <button id="new-chat-btn" onclick="newConversation()">+ New Conversation</button>
         <div id="conversation-list"></div>
@@ -120,6 +124,16 @@
       <div class="settings-item column">
         <label>Mistral API Key</label>
         <input type="password" id="setting-mistral-key" autocomplete="off" placeholder="sk-...">
+      </div>
+
+      <div class="settings-section-title">Flint — Persona</div>
+      <div class="settings-item column">
+        <label>System Prompt</label>
+        <textarea id="setting-flint-prompt" rows="6"></textarea>
+      </div>
+      <div class="settings-item column">
+        <label>OpenAI API Key</label>
+        <input type="password" id="setting-openai-key" autocomplete="off" placeholder="sk-...">
       </div>
 
       <div class="settings-item save-row">

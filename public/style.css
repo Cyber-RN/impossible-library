@@ -40,7 +40,7 @@ body {
   left: 0;
   right: 0;
   bottom: 60px;
-  background: url('Impossible_Library_UI.png') center center / cover no-repeat;
+  background: url('library_v2.png') center center / cover no-repeat;
 }
 
 .raven-hotspot {
@@ -80,52 +80,44 @@ body {
   opacity: 1;
 }
 
-/* Valravn — deep purple */
-#hotspot-valravn {
-  top: 32%;
-  left: 40%;
-  width: 13%;
-  height: 28%;
-  background: radial-gradient(ellipse at center, rgba(100, 0, 200, 0.12) 0%, transparent 70%);
-  animation: glow-valravn 3s ease-in-out infinite;
+/* Flint — candlelight gold, the book he's holding */
+#hotspot-flint {
+  top: 23%;
+  left: 14%;
+  width: 16%;
+  height: 24%;
+  border-radius: 8px;
+  background: transparent;
 }
 
-#hotspot-valravn::after {
-  background: radial-gradient(ellipse at center, rgba(100, 0, 200, 0.08) 0%, transparent 70%);
+#hotspot-flint:hover {
+  background: radial-gradient(ellipse at center, rgba(180, 100, 35, 0.38) 0%, rgba(140, 75, 20, 0.16) 55%, transparent 75%);
+}
+
+/* Valravn — deep purple, the ravens */
+#hotspot-valravn {
+  top: 24%;
+  left: 37%;
+  width: 20%;
+  height: 28%;
+  background: transparent;
 }
 
 #hotspot-valravn:hover {
   background: radial-gradient(ellipse at center, rgba(140, 0, 255, 0.42) 0%, rgba(100, 0, 200, 0.18) 50%, transparent 75%);
-  animation: none;
 }
 
 /* Lore — deep midnight blue */
 #hotspot-lore {
-  top: 34%;
-  left: 49%;
-  width: 12%;
-  height: 28%;
-  background: radial-gradient(ellipse at center, rgba(0, 10, 80, 0.18) 0%, transparent 70%);
-  animation: glow-lore 3.5s ease-in-out infinite;
-}
-
-#hotspot-lore::after {
-  background: radial-gradient(ellipse at center, rgba(0, 10, 80, 0.08) 0%, transparent 70%);
+  top: 16%;
+  left: 51%;
+  width: 16%;
+  height: 26%;
+  background: transparent;
 }
 
 #hotspot-lore:hover {
   background: radial-gradient(ellipse at center, rgba(0, 20, 120, 0.50) 0%, rgba(0, 10, 80, 0.22) 50%, transparent 75%);
-  animation: none;
-}
-
-@keyframes glow-valravn {
-  0%, 100% { background: radial-gradient(ellipse at center, rgba(100, 0, 200, 0.10) 0%, transparent 70%); }
-  50%       { background: radial-gradient(ellipse at center, rgba(120, 0, 230, 0.22) 0%, transparent 70%); }
-}
-
-@keyframes glow-lore {
-  0%, 100% { background: radial-gradient(ellipse at center, rgba(0, 10, 80, 0.12) 0%, transparent 70%); }
-  50%       { background: radial-gradient(ellipse at center, rgba(0, 15, 100, 0.28) 0%, transparent 70%); }
 }
 
 
