@@ -7,6 +7,7 @@ const bayouScene = document.getElementById("bayou-scene");
 const lightning = document.querySelector(".lightning");
 let stormEndTimer = null;
 let lightningTimer = null;
+const fireflyLayer = document.querySelector(".firefly-layer");
 
 function setBayouTime() {
   const currentHour = new Date().getHours();
@@ -34,6 +35,43 @@ const dragonflyStops = [
   { top: "36%", left: "25%" }
 ];
 
+function createFireflies(count = 10) {
+  for (let i = 0; i < count; i += 1) {
+    const firefly = document.createElement("span");
+    const clusterStart = Math.random() < 0.45 ? 34 : 66;
+
+    firefly.className = "firefly";
+    firefly.style.left =
+      `${clusterStart + Math.random() * 22}%`;
+
+    firefly.style.top =
+      `${20 + Math.random() * 58}%`;
+
+    firefly.style.setProperty(
+      "--blink-duration",
+      `${5 + Math.random() * 7}s`
+    );
+
+    firefly.style.setProperty(
+      "--blink-delay",
+      `${Math.random() * -12}s`
+    );
+
+    firefly.style.setProperty(
+      "--drift-x",
+      `${-8 + Math.random() * 16}px`
+    );
+
+    firefly.style.setProperty(
+      "--drift-y",
+      `${-6 + Math.random() * 12}px`
+    );
+
+    fireflyLayer.appendChild(firefly);
+  }
+}
+
+createFireflies();
 function flashLightning() {
   lightning.classList.remove("is-flashing");
 

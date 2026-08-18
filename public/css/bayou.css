@@ -44,69 +44,76 @@ body {
       var(--bayou-night) 100%
     );
     }
-    .bayou-scene[data-time="morning"] {
-  background:
-    radial-gradient(
-      circle at 72% 22%,
-      rgba(255, 221, 159, 0.34),
-      transparent 22%
-    ),
-    linear-gradient(
-      180deg,
-      #6f8890 0%,
-      #61796b 54%,
-      #162b29 100%
-    );
+    .lighting-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+
+  pointer-events: none;
+
+  transition:
+    opacity 1.8s ease,
+    background-color 1.8s ease;
 }
 
-.bayou-scene[data-time="midday"] {
+.bayou-scene[data-time="morning"] .lighting-overlay {
+  opacity: 0.42;
+
   background:
-    radial-gradient(
-      circle at 72% 18%,
-      rgba(244, 226, 170, 0.3),
-      transparent 20%
-    ),
     linear-gradient(
-      180deg,
-      #587c83 0%,
-      #3f6758 54%,
-      #102b2c 100%
+      135deg,
+      rgba(255, 214, 148, 0.38),
+      rgba(183, 213, 204, 0.08) 55%,
+      transparent 80%
     );
+
+  mix-blend-mode: screen;
 }
 
-.bayou-scene[data-time="dusk"] {
-  background:
-    radial-gradient(
-      circle at 72% 25%,
-      rgba(224, 131, 82, 0.28),
-      transparent 24%
-    ),
-    linear-gradient(
-      180deg,
-      #55445d 0%,
-      #684943 48%,
-      #101d20 100%
-    );
+.bayou-scene[data-time="midday"] .lighting-overlay {
+  opacity: 0.2;
+
+  background: rgba(178, 205, 185, 0.18);
+
+  mix-blend-mode: screen;
 }
 
-.bayou-scene[data-time="night"] {
+.bayou-scene[data-time="dusk"] .lighting-overlay {
+  opacity: 0.72;
+
   background:
-    radial-gradient(
-      circle at 72% 22%,
-      rgba(184, 201, 189, 0.22),
-      transparent 18%
-    ),
     linear-gradient(
       180deg,
-      #173138 0%,
-      #243d32 54%,
-      #071416 100%
+      rgba(91, 57, 96, 0.35),
+      rgba(105, 61, 45, 0.25) 55%,
+      rgba(19, 29, 31, 0.3)
     );
+
+  mix-blend-mode: multiply;
+}
+
+.bayou-scene[data-time="night"] .lighting-overlay {
+  opacity: 0.92;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(3, 13, 28, 0.58),
+    rgba(2, 12, 20, 0.68)
+    );
+
+  mix-blend-mode: multiply;
 }
 .bayou-background {
   position: absolute;
   inset: 0;
   z-index: -3;
+
+  background-image: url("../assets/bayou/bayou-background-v1.png");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+
   pointer-events: none;
 }
 
@@ -117,21 +124,17 @@ body {
   right: 0;
   bottom: 0;
   height: 46%;
-  background:
-    repeating-linear-gradient(
-      175deg,
-      transparent 0,
-      transparent 1.4rem,
-      rgba(184, 201, 189, 0.035) 1.5rem,
-      transparent 1.65rem
-    ),
-    linear-gradient(
-      180deg,
-      rgba(16, 46, 45, 0.95) 0%,
-      rgba(6, 25, 27, 0.98) 55%,
-      #020b0d 100%
-    );
-  border-top: 1px solid rgba(184, 201, 189, 0.1);
+
+  background: repeating-linear-gradient(
+    175deg,
+    transparent 0,
+    transparent 1.4rem,
+    rgba(184, 201, 189, 0.1) 1.5rem,
+    transparent 1.65rem
+  );
+
+  opacity: 0.35;
+  mix-blend-mode: screen;
 }
 
 .bayou-background::after {
@@ -536,5 +539,71 @@ body {
 
   100% {
     opacity: 0;
+  }
+}
+.firefly-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+
+  opacity: 0;
+  pointer-events: none;
+
+  transition: opacity 2s ease;
+}
+
+.bayou-scene[data-time="night"] .firefly-layer {
+  opacity: 1;
+}
+
+.bayou-scene[data-weather="rain"] .firefly-layer {
+  opacity: 0;
+}
+
+.firefly {
+  position: absolute;
+
+  width: 0.22rem;
+  height: 0.22rem;
+
+  background: #f4dc78;
+  border-radius: 50%;
+
+  box-shadow:
+    0 0 0.35rem rgba(244, 220, 120, 0.9),
+    0 0 0.8rem rgba(208, 177, 65, 0.45);
+
+  opacity: 0;
+
+  animation:
+    firefly-blink var(--blink-duration)
+    ease-in-out infinite;
+
+  animation-delay: var(--blink-delay);
+}
+
+@keyframes firefly-blink {
+  0%,
+  68%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  75% {
+    opacity: 0.25;
+  }
+
+  79% {
+    opacity: 1;
+    transform:
+      translate(
+        var(--drift-x),
+        var(--drift-y)
+      );
+  }
+
+  84% {
+    opacity: 0.1;
   }
 }
