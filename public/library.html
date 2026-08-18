@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>The Impossible Library</title>
+
+  <link rel="stylesheet" href="css/library.css">
+</head>
+
+<body>
+  <main id="library-scene" class="library-scene">
+
+    <header class="scene-header">
+      <h1>The Impossible Library</h1>
+      <p>Choose a volume.</p>
+    </header>
+
+    <nav class="portal-shelf" aria-label="Library portals">
+
+      <a
+        class="portal-book dragonfly-book"
+        href="bayou.html"
+        aria-label="Enter the Bayou"
+      >
+        <span class="portal-symbol" aria-hidden="true">✧</span>
+        <span class="portal-name">The Bayou</span>
+      </a>
+
+    </nav>
+
+    <button
+      id="global-settings-button"
+      class="global-settings-button"
+      type="button"
+      aria-label="Open Library settings"
+      onclick="window.location.href='index.html?panel=settings&amp;return=library'"
+    >
+      ⚙
+    </button>
+
+  </main>
+</body>
+</html>

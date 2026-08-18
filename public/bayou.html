@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>The Bayou | The Impossible Library</title>
+
+  <link rel="stylesheet" href="css/bayou.css">
+  <script src="js/bayou.js" defer></script>
+</head>
+
+<body>
+  <main
+    id="bayou-scene"
+    class="bayou-scene"
+    data-time="midday"
+    data-weather="clear"
+  >
+
+    <div class="bayou-background" aria-hidden="true"></div>
+
+    <div class="moss-layer" aria-hidden="true">
+      <div class="moss moss-left"></div>
+      <div class="moss moss-right"></div>
+    </div>
+
+    <div class="weather-layer" aria-hidden="true">
+      <div class="rain"></div>
+      <div class="lightning"></div>
+    </div>
+
+    <a
+      class="porch-companions"
+      href="index.html?companion=flint&return=bayou"
+      aria-label="Sit with Flint"
+    >
+      <span class="placeholder-figure">Flint + KC</span>
+    </a>
+
+    <button
+      id="dragonfly"
+      class="dragonfly"
+      type="button"
+      aria-label="Speak with Cigale"
+    >
+      <span aria-hidden="true">✦</span>
+    </button>
+
+    <button
+      id="alligator"
+      class="alligator"
+      type="button"
+      aria-label="Investigate the alligator"
+    >
+      <span class="alligator-eyes" aria-hidden="true">
+        <span class="eye"></span>
+        <span class="eye"></span>
+      </span>
+    </button>
+
+    <div class="lighting-overlay" aria-hidden="true"></div>
+
+    <nav class="scene-navigation" aria-label="Bayou navigation">
+      <a href="library.html" class="scene-control">Library</a>
+
+      <button
+        id="bayou-settings-button"
+        class="scene-control"
+        type="button"
+      >
+        Settings
+      </button>
+    </nav>
+
+    <p id="bayou-status" class="bayou-status" aria-live="polite"></p>
+
+  </main>
+</body>
+</html>

@@ -49,11 +49,14 @@ function setActiveNav(id) {
 }
 
 function showLanding() {
-  landing.classList.remove('hidden');
-  chatPanel.classList.add('hidden');
-  codexPanel.classList.add('hidden');
-  settingsPanel.classList.add('hidden');
-  setActiveNav('btn-library');
+  const returnTo = new URLSearchParams(window.location.search).get("return");
+
+  if (returnTo === "bayou") {
+    window.location.href = "bayou.html";
+    return;
+  }
+
+  window.location.href = "library.html";
 }
 
 async function showChat() {
@@ -654,4 +657,15 @@ async function deleteCurrentConversation() {
   chatWindow.innerHTML = '';
   await loadConversations();
   showChat();
+}
+const pageParams = new URLSearchParams(window.location.search);
+const requestedCompanion = pageParams.get("companion");
+const requestedPanel = pageParams.get("panel");
+
+const allowedCompanions = ["flint", "valravn", "lore"];
+
+if (requestedPanel === "settings") {
+  showSettings();
+} else if (allowedCompanions.includes(requestedCompanion)) {
+  enterAs(requestedCompanion);
 }
