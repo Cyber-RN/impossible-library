@@ -1,7 +1,7 @@
 import pool from './db.js';
 import { chat } from './llm.js';
 
-async function extractMemories(userMessage, assistantReply, aiName = 'Valravn') {
+async function extractMemories(userMessage, assistantReply, aiName = 'Cigale') {
   const prompt = `Given this exchange, extract any specific facts about the user worth remembering long-term: name, preferences, goals, important events, relationships, things they dislike. Do NOT extract information about other AI systems or AI companions mentioned in the conversation. Return ONLY a JSON array of strings, one fact per item. If nothing notable, return [].
 
 User: ${userMessage}

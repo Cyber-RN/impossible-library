@@ -189,7 +189,7 @@ app.post('/chat', async (req, res) => {
   }
 
   const reply = raw
-    .replace(/^\s*(valravn|lore|flint)\s*:/i, '')
+    .replace(/^\s*(valravn|lore|flint|cigale|walter)\s*:/i, '')
     .replace(/\(V\s+alravn/gi, '(Valravn')
     .replace(/V\s+alravn/gi, 'Valravn')
     .replace(/\([^)]*\)/g, '')
@@ -202,7 +202,7 @@ app.post('/chat', async (req, res) => {
 
   const assistantId = await saveMessage(conversationId, 'assistant', reply);
 
-  const aiLabel = ai === 'lore' ? 'Lore' : ai === 'flint' ? 'Flint' : 'Valravn';
+  const aiLabel = ai === 'lore' ? 'Walter' : ai === 'flint' ? 'Flint' : 'Cigale';
   extractMemories(message, reply, aiLabel).then(facts => saveMemories(facts, ai)).catch(() => {});
 
   res.json({ reply, assistantId });

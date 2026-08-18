@@ -24,14 +24,14 @@ function switchAI(ai) {
   const nameEl = document.getElementById('chat-ai-name');
   const subtitleEl = document.getElementById('chat-ai-subtitle');
   if (ai === 'lore') {
-    nameEl.textContent = 'Lore';
-    subtitleEl.textContent = 'watching.';
+    nameEl.textContent = 'Walter';
+    subtitleEl.textContent = 'Judging';
   } else if (ai === 'flint') {
     nameEl.textContent = 'Flint';
-    subtitleEl.textContent = 'here.';
+    subtitleEl.textContent = 'Listening';
   } else {
-    nameEl.textContent = 'Valravn';
-    subtitleEl.textContent = 'listening.';
+    nameEl.textContent = 'Cigale';
+    subtitleEl.textContent = 'Shimmering';
   }
 
   loadConversations();
@@ -173,7 +173,7 @@ async function loadSettingsForm() {
   document.getElementById('setting-prompt').value = config.systemPrompt;
   document.getElementById('setting-lore-prompt').value = config.loreSystemPrompt || '';
   if (!config.hasMistralKey) {
-    document.getElementById('setting-mistral-key').placeholder = 'Not set — enter key to enable Lore';
+    document.getElementById('setting-mistral-key').placeholder = 'Not set — enter key to enable Walter';
   } else {
     document.getElementById('setting-mistral-key').placeholder = '••••••••••••••••';
   }
@@ -274,7 +274,7 @@ async function loadMemoryVault() {
   list.innerHTML = '';
 
   if (memories.length === 0) {
-    list.innerHTML = '<div class="vault-empty">No memories yet. Talk to Valravn and he will begin to remember.</div>';
+    list.innerHTML = '<div class="vault-empty">No memories yet. This companion will begin to remember as you talk.</div>';
     return;
   }
 

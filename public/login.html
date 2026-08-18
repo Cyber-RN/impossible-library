@@ -120,9 +120,9 @@
       });
 
       if (res.ok) {
-        window.location.href = '/';
+        window.location.href = '/library.html';
       } else {
-        err.textContent = 'the library does not recognize you.';
+        err.textContent = 'Mais, wops!';
         document.getElementById('pw').value = '';
         document.getElementById('pw').focus();
       }
