@@ -15,6 +15,14 @@ import { readConfig, writeConfig } from './config.js';
 import { initDb } from './db.js';
 import { saveCodexEntry, getCodexEntries, deleteCodexEntry, promoteToMemory } from './codex.js';
 import { startAutonomousLoop, stopAutonomousLoop, runAutonomousCycle } from './autonomous.js';
+import {
+  certificateHosts,
+  securityHeaders,
+  allowOnlyCertificateHosts,
+  requireSameOrigin,
+  hashForAudit,
+  auditSecurityEvent,
+} from './security.js';
 
 process.on('uncaughtException', (err) => console.error('CRASH:', err));
 process.on('unhandledRejection', (reason) => console.error('REJECTION:', reason));
@@ -23,11 +31,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 let tlsOptions;
+let allowedHosts;
 try {
+  const cert = readFileSync(join(__dirname, 'certs/cert.pem'));
   tlsOptions = {
-    cert: readFileSync(join(__dirname, 'certs/cert.pem')),
+    cert,
     key:  readFileSync(join(__dirname, 'certs/key.pem')),
   };
+  allowedHosts = certificateHosts(cert);
 } catch {
   console.error('TLS certificates not found. Run from the project root:');
   console.error('  mkdir server\\certs');
@@ -44,6 +55,29 @@ const loginLimiter = rateLimit({
 });
 
 const SESSION_TOKEN = crypto.randomBytes(32).toString('hex');
+const VALID_AIS = new Set(['valravn', 'lore', 'flint']);
+
+function isValidAI(ai) {
+  return typeof ai === 'string' && VALID_AIS.has(ai);
+}
+
+function isBoundedString(value, maxLength, allowEmpty = false) {
+  return typeof value === 'string'
+    && value.length <= maxLength
+    && (allowEmpty || value.trim().length > 0);
+}
+
+function positiveInteger(value) {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+function safeStringEqual(left, right) {
+  const leftBuffer = Buffer.from(String(left ?? ''));
+  const rightBuffer = Buffer.from(String(right ?? ''));
+  return leftBuffer.length === rightBuffer.length
+    && crypto.timingSafeEqual(leftBuffer, rightBuffer);
+}
 
 function getCookie(req, name) {
   const cookies = req.headers.cookie || '';
@@ -58,17 +92,23 @@ function requireAuth(req, res, next) {
 }
 
 const app = express();
-app.use(express.json());
+app.disable('x-powered-by');
+app.use(securityHeaders);
+app.use(allowOnlyCertificateHosts(allowedHosts));
+app.use(express.json({ limit: '64kb', strict: true }));
+app.use(requireSameOrigin(allowedHosts));
 app.use(requireAuth);
 app.use(express.static(join(__dirname, '../public')));
 
 app.post('/login', loginLimiter, (req, res) => {
   const { password } = req.body;
   const config = readConfig();
-  if (password === config.password) {
+  if (config.password && safeStringEqual(password, config.password)) {
+    auditSecurityEvent('login.succeeded');
     res.setHeader('Set-Cookie', `session=${SESSION_TOKEN}; HttpOnly; Secure; Path=/; SameSite=Strict`);
     res.json({ ok: true });
   } else {
+    auditSecurityEvent('login.failed');
     res.status(401).json({ error: 'incorrect' });
   }
 });
@@ -102,12 +142,31 @@ app.post('/config', (req, res) => {
           flintModel, flintSystemPrompt, openaiApiKey } = req.body;
   const config = readConfig();
 
+  if (model !== undefined && !isBoundedString(model, 100)) return res.status(400).json({ error: 'Invalid model.' });
+  if (loreModel !== undefined && !isBoundedString(loreModel, 100)) return res.status(400).json({ error: 'Invalid Lore model.' });
+  if (flintModel !== undefined && !isBoundedString(flintModel, 100)) return res.status(400).json({ error: 'Invalid Flint model.' });
+  if (systemPrompt !== undefined && !isBoundedString(systemPrompt, 30000)) return res.status(400).json({ error: 'Invalid Cigale prompt.' });
+  if (loreSystemPrompt !== undefined && !isBoundedString(loreSystemPrompt, 30000)) return res.status(400).json({ error: 'Invalid Walter prompt.' });
+  if (flintSystemPrompt !== undefined && !isBoundedString(flintSystemPrompt, 30000)) return res.status(400).json({ error: 'Invalid Flint prompt.' });
+  if (mistralApiKey !== undefined && !isBoundedString(mistralApiKey, 1000, true)) return res.status(400).json({ error: 'Invalid Mistral key.' });
+  if (openaiApiKey !== undefined && !isBoundedString(openaiApiKey, 1000, true)) return res.status(400).json({ error: 'Invalid OpenAI key.' });
+
+  const parsedTemperature = temperature === undefined ? undefined : Number.parseFloat(temperature);
+  if (parsedTemperature !== undefined && (!Number.isFinite(parsedTemperature) || parsedTemperature < 0 || parsedTemperature > 2)) {
+    return res.status(400).json({ error: 'Temperature must be between 0 and 2.' });
+  }
+
+  const parsedInterval = autonomousIntervalHours === undefined ? undefined : Number.parseInt(autonomousIntervalHours, 10);
+  if (parsedInterval !== undefined && (!Number.isSafeInteger(parsedInterval) || parsedInterval < 1 || parsedInterval > 168)) {
+    return res.status(400).json({ error: 'Autonomous interval must be between 1 and 168 hours.' });
+  }
+
   const updates = {};
   if (model !== undefined) updates.model = model;
-  if (temperature !== undefined) updates.temperature = parseFloat(temperature);
+  if (temperature !== undefined) updates.temperature = parsedTemperature;
   if (systemPrompt !== undefined) updates.systemPrompt = systemPrompt;
   if (autonomousEnabled !== undefined) updates.autonomousEnabled = autonomousEnabled;
-  if (autonomousIntervalHours !== undefined) updates.autonomousIntervalHours = parseInt(autonomousIntervalHours);
+  if (autonomousIntervalHours !== undefined) updates.autonomousIntervalHours = parsedInterval;
   if (loreModel !== undefined) updates.loreModel = loreModel;
   if (loreSystemPrompt !== undefined) updates.loreSystemPrompt = loreSystemPrompt;
   if (mistralApiKey !== undefined) updates.mistralApiKey = mistralApiKey;
@@ -115,13 +174,19 @@ app.post('/config', (req, res) => {
   if (flintSystemPrompt !== undefined) updates.flintSystemPrompt = flintSystemPrompt;
   if (openaiApiKey !== undefined) updates.openaiApiKey = openaiApiKey;
   if (password && currentPassword) {
-    if (currentPassword !== config.password) {
+    if (!safeStringEqual(currentPassword, config.password)) {
       return res.status(401).json({ error: 'Current password is incorrect.' });
     }
     updates.password = password;
   }
 
   const next = writeConfig(updates);
+  const changedFields = Object.keys(updates).filter(field => !field.toLowerCase().includes('apikey') && field !== 'password');
+  const promptHashes = {};
+  if (updates.systemPrompt !== undefined) promptHashes.cigale = hashForAudit(updates.systemPrompt);
+  if (updates.loreSystemPrompt !== undefined) promptHashes.walter = hashForAudit(updates.loreSystemPrompt);
+  if (updates.flintSystemPrompt !== undefined) promptHashes.flint = hashForAudit(updates.flintSystemPrompt);
+  auditSecurityEvent('config.updated', { changedFields, promptHashes });
   res.json({ ok: true });
 });
 
@@ -138,23 +203,30 @@ app.get('/conversations', async (req, res) => {
 
 app.post('/conversations', async (req, res) => {
   const { firstMessage, ai = 'valravn' } = req.body;
+  if (!isValidAI(ai) || !isBoundedString(firstMessage, 10000)) return res.status(400).json({ error: 'Invalid conversation.' });
   const id = await createConversation(firstMessage, ai);
   res.json({ id });
 });
 
 app.get('/conversations/:id', async (req, res) => {
-  const history = await getHistory(parseInt(req.params.id));
+  const id = positiveInteger(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Invalid conversation ID.' });
+  const history = await getHistory(id);
   res.json(history);
 });
 
 app.post('/chat', async (req, res) => {
   const { message, conversationId, ai = 'valravn' } = req.body;
+  const parsedConversationId = positiveInteger(conversationId);
+  if (!isValidAI(ai) || !parsedConversationId || !isBoundedString(message, 20000)) {
+    return res.status(400).json({ error: 'Invalid chat request.' });
+  }
   const config = readConfig();
 
-  await saveMessage(conversationId, 'user', message);
+  await saveMessage(parsedConversationId, 'user', message);
 
   const [history, memories] = await Promise.all([
-    getHistory(conversationId),
+    getHistory(parsedConversationId),
     loadMemories(ai),
   ]);
 
@@ -200,7 +272,7 @@ app.post('/chat', async (req, res) => {
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  const assistantId = await saveMessage(conversationId, 'assistant', reply);
+  const assistantId = await saveMessage(parsedConversationId, 'assistant', reply);
 
   const aiLabel = ai === 'lore' ? 'Walter' : ai === 'flint' ? 'Flint' : 'Cigale';
   extractMemories(message, reply, aiLabel).then(facts => saveMemories(facts, ai)).catch(() => {});
@@ -221,7 +293,7 @@ app.get('/memories', async (req, res) => {
 
 app.post('/memories', async (req, res) => {
   const { content, ai = 'valravn' } = req.body;
-  if (!content || !content.trim()) return res.status(400).json({ error: 'Content required.' });
+  if (!isValidAI(ai) || !isBoundedString(content, 5000)) return res.status(400).json({ error: 'Invalid memory.' });
   await addMemory(content.trim(), ai);
   res.json({ ok: true });
 });
@@ -233,7 +305,9 @@ app.delete('/memories/:id', async (req, res) => {
 
 app.post('/conversations/:id/rename', async (req, res) => {
   const { title } = req.body;
-  await renameConversation(parseInt(req.params.id), title);
+  const id = positiveInteger(req.params.id);
+  if (!id || !isBoundedString(title, 120)) return res.status(400).json({ error: 'Invalid rename request.' });
+  await renameConversation(id, title.trim());
   res.json({ ok: true });
 });
 
@@ -263,6 +337,7 @@ app.post('/autonomous/run', async (req, res) => {
 });
 
 app.post('/restart', (req, res) => {
+  auditSecurityEvent('server.restart_requested');
   res.json({ ok: true });
   setTimeout(() => process.exit(0), 300);
 });

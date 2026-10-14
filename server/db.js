@@ -1,10 +1,18 @@
 import pg from 'pg';
 
+const databasePassword = process.env.IMPOSSIBLE_LIBRARY_DB_PASSWORD;
+
+if (!databasePassword) {
+  throw new Error(
+    'IMPOSSIBLE_LIBRARY_DB_PASSWORD must be set before starting the Library.'
+  );
+}
+
 const pool = new pg.Pool({
   host: 'localhost',
   database: 'valravn_db',
   user: 'postgres',
-  password: 'yBeGCu9ZZHRkcNrveDNKwC8vtN3U',
+  password: databasePassword,
   port: 5432,
 });
 

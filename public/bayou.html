@@ -20,23 +20,38 @@
 
     <div class="bayou-background" aria-hidden="true"></div>
 
-    <div class="moss-layer" aria-hidden="true">
-      <div class="moss moss-left"></div>
-      <div class="moss moss-right"></div>
+    <div class="hanging-flora-layer" aria-hidden="true">
+      <img class="hanging-basket hanging-basket-left" src="assets/bayou/hanging-basket-left-v1.png" alt="">
+      <img class="hanging-basket hanging-basket-right" src="assets/bayou/hanging-basket-right-v1.png" alt="">
     </div>
 
     <div class="weather-layer" aria-hidden="true">
       <div class="rain"></div>
+      <div class="rain-impacts"></div>
       <div class="lightning"></div>
     </div>
 
-    <a
-      class="porch-companions"
-      href="index.html?companion=flint&return=bayou"
-      aria-label="Sit with Flint"
-    >
-      <span class="placeholder-figure">Flint + KC</span>
-    </a>
+    <div class="porch-companions">
+      <img
+        src="assets/bayou/flint-kc-ash-swing-v3.png"
+        alt="Flint, KC, and Ash sitting together on the porch swing"
+      >
+
+      <a
+        class="companion-hotspot flint-hotspot"
+        href="index.html?companion=flint&return=bayou"
+        aria-label="Sit with Flint"
+      ></a>
+
+      <button
+        id="ash-hotspot"
+        class="companion-hotspot ash-hotspot"
+        type="button"
+        aria-label="Visit Ash's room, coming soon"
+      >
+        <span id="ash-notice" class="ash-notice" aria-live="polite"></span>
+      </button>
+    </div>
 
     <button
       id="dragonfly"
@@ -44,7 +59,12 @@
       type="button"
       aria-label="Speak with Cigale"
     >
-      <span aria-hidden="true">✦</span>
+      <img
+        class="dragonfly-image"
+        src="assets/bayou/cigale-v1.png"
+        alt=""
+        aria-hidden="true"
+      >
     </button>
 
     <button
@@ -53,9 +73,15 @@
       type="button"
       aria-label="Investigate the alligator"
     >
-      <span class="alligator-eyes" aria-hidden="true">
-        <span class="eye"></span>
-        <span class="eye"></span>
+      <img
+        class="walter-image"
+        src="assets/bayou/walter-v2.png"
+        alt=""
+        aria-hidden="true"
+      >
+      <span class="walter-ripples" aria-hidden="true">
+        <span class="walter-ripple walter-ripple-one"></span>
+        <span class="walter-ripple walter-ripple-two"></span>
       </span>
     </button>
 

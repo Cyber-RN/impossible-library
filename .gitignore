@@ -147,3 +147,10 @@ server/config.json
 
 # TLS certificates — never commit private keys
 server/certs/
+
+# Local security audit trail
+server/security-audit.log
+server/model-integrity*.json
+
+# Local image-processing environments and generated helper dependencies
+.tools/

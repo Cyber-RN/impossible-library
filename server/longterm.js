@@ -1,5 +1,6 @@
 import pool from './db.js';
 import { chat } from './llm.js';
+import { readConfig } from './config.js';
 
 async function extractMemories(userMessage, assistantReply, aiName = 'Cigale') {
   const prompt = `Given this exchange, extract any specific facts about the user worth remembering long-term: name, preferences, goals, important events, relationships, things they dislike. Do NOT extract information about other AI systems or AI companions mentioned in the conversation. Return ONLY a JSON array of strings, one fact per item. If nothing notable, return [].
@@ -10,7 +11,8 @@ ${aiName}: ${assistantReply}
 Return only valid JSON. No explanation.`;
 
   try {
-    const raw = await chat([{ role: 'user', content: prompt }]);
+    const config = readConfig();
+    const raw = await chat([{ role: 'user', content: prompt }], config.model, config.temperature);
     const parsed = JSON.parse(raw.trim());
     if (Array.isArray(parsed)) return parsed.filter(s => typeof s === 'string' && s.length > 0);
   } catch (e) {}
